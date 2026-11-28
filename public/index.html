@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Deneme · 3, 4 ve 5. sınıflar için ücretsiz deneme sınavı</title>
+<meta name="description" content="3, 4 ve 5. sınıf öğrencileri için ücretsiz, ödüllü online deneme sınavı. Bölüm bölüm süreli sorular, sonunda sıralama ve cevap anahtarı.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true">✎</span> Online Deneme</a>
+  <nav><a href="/kurallar">Kurallar</a></nav>
+</header>
+
+<main id="app">
+  <section class="card" id="loading"><p>Yükleniyor…</p></section>
+
+  <!-- Sınıf seçimi -->
+  <section class="hidden" id="home">
+    <div class="hero">
+      <h1>Ücretsiz deneme sınavı, gerçek sıralama.</h1>
+      <p class="lead">3, 4 ve 5. sınıf öğrencileri aynı saatte aynı soruları çözer. Her bölümün kendi süresi vardır. Sonunda netini, sıralamanı ve cevap anahtarını görürsün. Kura ya da çekiliş yoktur.</p>
+    </div>
+    <div class="grades" id="grades"></div>
+    <p class="small muted center" id="storage-note"></p>
+  </section>
+
+  <!-- Bekleme ve kayıt -->
+  <section class="card hidden" id="lobby">
+    <a class="back" href="/">← Sınıflar</a>
+    <p class="eyebrow" id="lobby-title"></p>
+    <h1 id="lobby-head"></h1>
+    <div class="facts" id="facts"></div>
+    <ol class="sections" id="sections"></ol>
+    <div class="countdown" aria-live="polite">
+      <span class="label" id="count-label">Başlamasına</span>
+      <span class="time" id="countdown">--:--:--</span>
+      <span class="small" id="start-at"></span>
+    </div>
+    <p class="prize" id="prize"></p>
+    <form id="join-form" class="join">
+      <label for="name">Öğrencinin adı ya da takma adı</label>
+      <div class="row">
+        <input id="name" name="name" maxlength="24" autocomplete="off" placeholder="ör. Zeynep K." required>
+        <button type="submit">Ücretsiz kayıt ol</button>
+      </div>
+      <p class="small muted">Sıralamada bu ad görünür. Tam ad yerine takma ad da yazabilirsin.</p>
+      <p class="error" id="join-error" role="alert"></p>
+    </form>
+    <div class="joined hidden" id="joined">
+      <p>Kaydın alındı: <strong id="joined-name"></strong>.</p>
+      <button type="button" id="start-btn" class="hidden">Sınava başla</button>
+      <p class="small" id="start-hint">Sınav saati gelince "Sınava başla" düğmesi çıkacak.</p>
+    </div>
+    <p class="error" id="lobby-error" role="alert"></p>
+    <p class="small muted"><span id="players">0</span> öğrenci kayıt oldu.</p>
+  </section>
+
+  <!-- Bölüm -->
+  <section class="hidden" id="exam">
+    <div class="examhead">
+      <div class="eh-left"><strong id="sec-title"></strong><span class="small muted" id="progress"></span></div>
+      <span class="timer" id="timer">--:--</span>
+    </div>
+    <div id="qwrap"></div>
+    <div class="card finish">
+      <p id="save-state" class="small muted" aria-live="polite"></p>
+      <button type="button" id="finish"></button>
+      <div class="confirm hidden" id="confirm">
+        <p><strong>Emin misin?</strong> <span id="confirm-text"></span></p>
+        <div class="row"><button type="button" id="finish-yes">Evet, bitir</button><button type="button" class="ghost" id="finish-no">Vazgeç</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bölümler arası -->
+  <section class="card hidden" id="between">
+    <p class="eyebrow" id="between-title"></p>
+    <h1 id="between-head"></h1>
+    <p class="lead" id="between-text"></p>
+    <button type="button" id="next-btn">Sonraki bölüme başla</button>
+  </section>
+
+  <!-- Bitti, sonuç bekleniyor -->
+  <section class="card hidden" id="done">
+    <p class="eyebrow" id="done-title"></p>
+    <h1>Sınavın bitti, cevapların kaydedildi.</h1>
+    <p class="lead" id="done-text"></p>
+    <div class="countdown"><span class="label">Sonuçların açıklanmasına</span><span class="time" id="done-count">--:--</span></div>
+  </section>
+
+  <!-- Sonuçlar -->
+  <section class="hidden" id="results">
+    <div class="card">
+      <a class="back" href="/">← Sınıflar</a>
+      <p class="eyebrow" id="results-title"></p>
+      <h1>Sonuçlar</h1>
+      <div class="score hidden" id="my-score"></div>
+      <p class="lead" id="my-result"></p>
+      <table class="per hidden" id="per"><thead><tr><th>Bölüm</th><th>Doğru</th><th>Yanlış</th><th>Boş</th></tr></thead><tbody></tbody></table>
+      <h2>Sıralama</h2>
+      <ol class="board" id="board"></ol>
+      <p class="small muted" id="results-note"></p>
+    </div>
+    <h2 class="section-title">Cevap anahtarı</h2>
+    <div id="review"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Online Deneme, deneme sürümü. Katılım ücretsizdir; sıralamayı kura değil doğru sayısı ve süre belirler. <a href="/kurallar">Kurallar</a></p>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>

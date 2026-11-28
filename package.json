@@ -1,0 +1,8 @@
+{
+  "name": "online-deneme",
+  "private": true,
+  "version": "0.1.0",
+  "description": "3, 4 ve 5. sınıflar için ücretsiz katılımlı online deneme sınavı",
+  "scripts": { "dev": "node dev-server.js" },
+  "engines": { "node": ">=18" }
+}

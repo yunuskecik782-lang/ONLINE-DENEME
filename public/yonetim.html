@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Yönetim · Online Deneme</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/"><span class="mark" aria-hidden="true">✎</span> Online Deneme</a>
+  <nav><a href="/">Sınıflar</a></nav>
+</header>
+<main>
+  <section class="card" id="login">
+    <h1>Yönetim</h1>
+    <form id="login-form" class="stack">
+      <label>Yönetici şifresi <input type="password" id="key" required autocomplete="current-password"></label>
+      <button type="submit">Giriş</button>
+    </form>
+    <p class="error" id="login-error" role="alert"></p>
+  </section>
+
+  <div id="panel" class="hidden">
+    <section class="card">
+      <h1>Deneme başlat</h1>
+      <p class="lead">Ayarladığın deneme o sınıfın günlük akşam denemesinin yerine geçer.</p>
+      <form id="start-form" class="stack">
+        <label>Sınıf
+          <select id="grade"><option value="all">3, 4 ve 5. sınıfların hepsi</option><option value="3">3. sınıf</option><option value="4">4. sınıf</option><option value="5">5. sınıf</option></select>
+        </label>
+        <label>Başlangıç <input type="datetime-local" id="when"></label>
+        <p class="small muted">Boş bırakırsan 2 dakika sonra başlar. Saat Türkiye saatidir.</p>
+        <label>Süre türü
+          <select id="mode"><option value="bolum">Bölüm süreli (her bölümün kendi süresi, geri dönülmez)</option><option value="genel">Genel süre (tek toplam süre)</option></select>
+        </label>
+        <label>Bölüm süreleri
+          <select id="speed"><option value="">Plandaki süreler (Türkçe 25 dk, Matematik 30 dk…)</option><option value="1">Hızlı deneme: her bölüm 1 dakika, giriş 2 dakika</option></select>
+        </label>
+        <label>Ad <input id="title" maxlength="60" value="{sinif}. Sınıf Denemesi"></label>
+        <label>Ödül yazısı (boşsa "ödül verilmez" yazar) <input id="prize" maxlength="200"></label>
+        <div class="row"><button type="submit">Denemeyi ayarla</button><button type="button" class="ghost" id="cancel">Ayarlananı iptal et</button></div>
+      </form>
+      <p class="status" id="start-out" role="status"></p>
+    </section>
+
+    <section class="card">
+      <h1>Soru bankası</h1>
+      <div id="status"></div>
+      <form id="bank-form" class="stack">
+        <label>Sınıf
+          <select id="bgrade"><option value="3">3. sınıf</option><option value="4">4. sınıf</option><option value="5">5. sınıf</option></select>
+        </label>
+        <p class="small muted">Biçim: bölüm adının başına <code>#</code>, sorunun başına numara, her şık ayrı satırda <code>A)</code> <code>B)</code> <code>C)</code> (<code>D)</code> isteğe bağlı), en altta <code>Cevap: B</code>. Kaydettiğin sorular bundan sonra kurulan denemelerde kullanılır.</p>
+        <textarea id="text" rows="22" spellcheck="false"></textarea>
+        <div class="row"><button type="submit">Soruları kaydet</button><button type="button" class="ghost" id="reset">Örnek sorulara dön</button></div>
+      </form>
+      <div class="error" id="bank-out" role="status"></div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let key = '';
+  try { key = sessionStorage.getItem('od-admin') || ''; } catch (_) {}
+  async function call(payload) {
+    const r = await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, ...payload }) });
+    return { ok: r.ok, data: await r.json().catch(() => ({})) };
+  }
+  const tr = (t) => new Date(t).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  async function status() {
+    const { ok, data } = await call({ action: 'status' });
+    if (!ok) return false;
+    $('status').innerHTML = (data.persistent ? '' : '<p class="notice">Kalıcı veri deposu bağlı değil: kayıtlar ve sorular kalıcı olmaz. Vercel\'de Storage bölümünden "Upstash for Redis" ekle.</p>') +
+      data.grades.map((g) => `<p><strong>${g.grade}. sınıf</strong> (${g.custom ? 'senin soruların' : 'örnek sorular'}): ` +
+        g.sections.map((s) => `${s.name} ${s.have}/${s.plan}`).join(', ') +
+        `<br><span class="small muted">Sıradaki: ${g.exam.title}, ${tr(g.exam.startAt)}, ${g.exam.count} soru, ${g.exam.totalMinutes} dk</span></p>`).join('');
+    return true;
+  }
+  async function loadText() {
+    const { ok, data } = await call({ action: 'bank-text', grade: $('bgrade').value });
+    if (ok) $('text').value = data.text;
+  }
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    key = $('key').value;
+    const { ok, data } = await call({ action: 'status' });
+    if (!ok) { $('login-error').textContent = data.error || 'Giriş olmadı.'; return; }
+    try { sessionStorage.setItem('od-admin', key); } catch (_) {}
+    enter();
+  });
+  async function enter() {
+    $('login').classList.add('hidden');
+    $('panel').classList.remove('hidden');
+    await status();
+    await loadText();
+  }
+  $('start-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const v = $('when').value;
+    const payload = { action: 'start', grade: $('grade').value, mode: $('mode').value, title: $('title').value, prize: $('prize').value };
+    if ($('speed').value) { payload.sectionMinutes = 1; payload.joinLate = 2; }
+    if (v) payload.startAt = Date.parse(v + ':00+03:00'); else payload.minutes = 2;
+    const { ok, data } = await call(payload);
+    $('start-out').textContent = ok ? 'Ayarlandı: ' + data.exams.map((x) => `${x.title} (${tr(x.startAt)}, ${x.count} soru)`).join('; ') : (data.error || 'Olmadı.');
+    status();
+  });
+  $('cancel').addEventListener('click', async () => {
+    const { ok, data } = await call({ action: 'cancel', grade: $('grade').value });
+    $('start-out').textContent = ok ? 'İptal edildi; günlük deneme geri geldi.' : (data.error || 'Olmadı.');
+    status();
+  });
+  $('bgrade').addEventListener('change', loadText);
+  $('bank-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { ok, data } = await call({ action: 'bank-save', grade: $('bgrade').value, text: $('text').value });
+    $('bank-out').innerHTML = '';
+    if (ok) $('bank-out').textContent = 'Kaydedildi: ' + Object.entries(data.counts).map(([k, v]) => `${k} ${v}`).join(', ');
+    else { $('bank-out').textContent = data.error || 'Olmadı.'; if (data.errors) { const ul = document.createElement('ul'); for (const x of data.errors) { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); } $('bank-out').appendChild(ul); } }
+    status();
+  });
+  $('reset').addEventListener('click', async () => {
+    await call({ action: 'bank-reset', grade: $('bgrade').value });
+    $('bank-out').textContent = 'Örnek sorulara dönüldü.';
+    await loadText(); status();
+  });
+  if (key) call({ action: 'status' }).then((r) => { if (r.ok) enter(); });
+})();
+</script>
+</body>
+</html>
